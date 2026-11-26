@@ -1,0 +1,18 @@
+# 构建产物
+.build/
+dist/
+.swiftpm/xcode/
+*.xcodeproj
+
+# 系统文件
+.DS_Store
+**/.DS_Store
+
+# 本地代码签名材料（含私钥，绝对不能提交）
+signing/
+
+# 运行时产生的本地文件
+.serving/
+
+# 大体积参考资料：论文 PDF 请放到仓库外，或用 Git LFS
+2610.35864v2.pdf

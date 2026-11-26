@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="katex.min.css">
+<style>
+  :root {
+    --content-font-size: 15px;
+    --content-font-family: -apple-system, "PingFang SC", sans-serif;
+    --para-spacing: 4px;
+    --text-color: #1d1d1f;
+    --secondary-color: rgba(0, 0, 0, 0.55);
+    --tertiary-color: rgba(0, 0, 0, 0.32);
+    --code-bg: rgba(120, 120, 128, 0.14);
+    --rule-color: rgba(0, 0, 0, 0.12);
+    --link-color: #0a66c2;
+    --quote-bar: rgba(0, 0, 0, 0.2);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --text-color: #f5f5f7;
+      --secondary-color: rgba(255, 255, 255, 0.62);
+      --tertiary-color: rgba(255, 255, 255, 0.34);
+      --code-bg: rgba(255, 255, 255, 0.12);
+      --rule-color: rgba(255, 255, 255, 0.16);
+      --link-color: #6cb4ff;
+      --quote-bar: rgba(255, 255, 255, 0.28);
+    }
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+  }
+  body {
+    font-family: var(--content-font-family);
+    font-size: var(--content-font-size);
+    color: var(--text-color);
+    line-height: 1.62;
+    padding: 14px 18px 28px;
+    -webkit-font-smoothing: antialiased;
+    overflow-wrap: break-word;
+  }
+  body.raw {
+    padding: 12px 16px 24px;
+  }
+
+  p, ul, ol, blockquote, pre, table {
+    margin: 0 0 var(--para-spacing);
+  }
+  p { margin-bottom: var(--para-spacing); }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-weight: 600;
+    line-height: 1.3;
+    margin: calc(var(--para-spacing) * 2.4) 0 calc(var(--para-spacing) * 1.1);
+  }
+  h1 { font-size: 1.6em; font-weight: 700; }
+  h2 { font-size: 1.38em; font-weight: 700; }
+  h3 { font-size: 1.22em; }
+  h4 { font-size: 1.1em; }
+  h5 { font-size: 1.04em; }
+  h6 { font-size: 1em; }
+  body > :first-child { margin-top: 0; }
+
+  a { color: var(--link-color); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  code {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 0.92em;
+    background: var(--code-bg);
+    padding: 0.12em 0.34em;
+    border-radius: 3px;
+  }
+  pre {
+    background: var(--code-bg);
+    padding: 10px 12px;
+    border-radius: 6px;
+    overflow-x: auto;
+  }
+  pre code {
+    background: none;
+    padding: 0;
+    font-size: 0.92em;
+    white-space: pre;
+  }
+
+  blockquote {
+    margin-left: 0;
+    padding-left: 12px;
+    border-left: 3px solid var(--quote-bar);
+    color: var(--secondary-color);
+  }
+
+  ul, ol { padding-left: 1.6em; }
+  li { margin-bottom: calc(var(--para-spacing) * 0.7); }
+  li > ul, li > ol { margin-top: calc(var(--para-spacing) * 0.5); margin-bottom: 0; }
+
+  table {
+    border-collapse: collapse;
+    font-size: 0.94em;
+    width: auto;
+    max-width: 100%;
+    display: block;
+    overflow-x: auto;
+  }
+  th, td {
+    border: 1px solid var(--rule-color);
+    padding: 5px 10px;
+    text-align: left;
+  }
+  th { background: var(--code-bg); font-weight: 600; }
+
+  hr {
+    border: none;
+    border-top: 1px solid var(--rule-color);
+    margin: calc(var(--para-spacing) * 2.2) 0;
+  }
+
+  /* KaTeX：块级公式居中并允许横向滚动，避免长公式被裁切 */
+  .katex-display {
+    margin: calc(var(--para-spacing) * 1.6) 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 2px 0;
+  }
+  .katex { font-size: 1.04em; }
+  .katex-error {
+    color: #c0392b;
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 0.9em;
+  }
+
+  /* 原文视图 */
+  pre.raw {
+    margin: 0;
+    background: none;
+    padding: 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-size: 0.92em;
+    color: var(--secondary-color);
+    line-height: 1.55;
+  }
+  pre.raw code { background: none; padding: 0; font-size: 1em; }
+</style>
+</head>
+<body>
+<div id="view"></div>
+<script src="katex.min.js"></script>
+<script src="marked.min.js"></script>
+<script>
+"use strict";
+
+// ---------------------------------------------------------------------------
+// 公式与 Markdown 的协作方式
+//
+// 直接在 Markdown 源码上跑 marked 会把 LaTeX 破坏掉：`_` 会被当成斜体，
+// `\\` 会被当成转义，表格里的 `|` 也会出错。所以先把公式替换成占位符，
+// 交给 marked 处理纯文本，最后再把占位符换回 KaTeX 渲染出的 HTML。
+//
+// 代码块里的 `$`（如 `echo $HOME`）不能当作公式，因此代码先被单独摘出来。
+// ---------------------------------------------------------------------------
+
+const MATH = [];
+const PLACEHOLDER = /%%MATH(\d+)%%/g;
+
+function stash(latex, displayMode) {
+  const index = MATH.length;
+  MATH.push({ latex: latex, displayMode: displayMode });
+  return "%%MATH" + index + "%%";
+}
+
+function escapeHtml(text) {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/// 从一段不含代码的文本里摘出公式，用占位符替换
+function extractMath(source) {
+  let out = "";
+  let i = 0;
+  const n = source.length;
+
+  while (i < n) {
+    // 块级 $$...$$
+    if (source.startsWith("$$", i)) {
+      const end = source.indexOf("$$", i + 2);
+      if (end > i + 1) {
+        out += stash(source.slice(i + 2, end), true);
+        i = end + 2;
+        continue;
+      }
+    }
+    // 块级 \[...\]
+    if (source.startsWith("\\[", i)) {
+      const end = source.indexOf("\\]", i + 2);
+      if (end > i + 1) {
+        out += stash(source.slice(i + 2, end), true);
+        i = end + 2;
+        continue;
+      }
+    }
+    // 行内 \(...\)
+    if (source.startsWith("\\(", i)) {
+      const end = source.indexOf("\\)", i + 2);
+      if (end > i + 1) {
+        out += stash(source.slice(i + 2, end), false);
+        i = end + 2;
+        continue;
+      }
+    }
+    // 行内 $...$
+    if (source[i] === "$") {
+      let j = i + 1;
+      let close = -1;
+      while (j < n) {
+        if (source[j] === "\\") { j += 2; continue; }
+        if (source[j] === "$") { close = j; break; }
+        // 空行终止段落，公式不跨空行
+        if (source[j] === "\n" && source[j + 1] === "\n") break;
+        j++;
+      }
+      if (close > i + 1) {
+        const inner = source.slice(i + 1, close);
+        const after = source[close + 1];
+        // 开头不能紧跟空白（`$ 5`），结尾不能紧跟数字（`$5 和 $6`）
+        const looksLikeMath = !/^\s/.test(inner) && !(after && /[0-9]/.test(after));
+        if (looksLikeMath) {
+          out += stash(inner, false);
+          i = close + 1;
+          continue;
+        }
+      }
+    }
+    out += source[i];
+    i++;
+  }
+  return out;
+}
+
+/// 先保护代码，再摘公式，最后拼回完整源码
+function preprocess(markdown) {
+  const parts = [];
+  const codePattern = /(```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]*`)/g;
+  let last = 0;
+  let match;
+
+  while ((match = codePattern.exec(markdown)) !== null) {
+    parts.push(extractMath(markdown.slice(last, match.index)));
+    parts.push(match[0]); // 代码块保持原样，不参与公式解析
+    last = match.index + match[0].length;
+  }
+  parts.push(extractMath(markdown.slice(last)));
+  return parts.join("");
+}
+
+/// 把占位符换成 KaTeX 渲染结果
+function restoreMath(html) {
+  return html.replace(PLACEHOLDER, function (_, index) {
+    const item = MATH[Number(index)];
+    if (!item) return "";
+    try {
+      return katex.renderToString(item.latex, {
+        displayMode: item.displayMode,
+        throwOnError: false,
+        strict: false,
+        trust: false,
+        output: "htmlAndMathml",
+      });
+    } catch (error) {
+      return '<span class="katex-error">' + escapeHtml(item.latex) + "</span>";
+    }
+  });
+}
+
+/// 只包含一个块级公式的段落，去掉 <p> 包裹，让 katex-display 成为块级元素
+function unwrapDisplayParagraphs(html) {
+  return html.replace(/<p>\s*(<span class="katex-display">[\s\S]*?<\/span>)\s*<\/p>/g, "$1");
+}
+
+// ---------------------------------------------------------------------------
+// 对外接口
+// ---------------------------------------------------------------------------
+
+// 主题可覆盖的配色变量。跟随系统时移除内联值，交回样式表里的 prefers-color-scheme。
+const THEME_VARIABLES = [
+  "--text-color", "--secondary-color", "--tertiary-color",
+  "--code-bg", "--rule-color", "--link-color", "--quote-bar",
+];
+
+function applyStyle(style) {
+  const root = document.documentElement;
+  root.style.setProperty("--content-font-size", style.fontSize + "px");
+  root.style.setProperty("--content-font-family", style.fontFamily);
+  root.style.setProperty("--para-spacing", style.paragraphSpacing + "px");
+  THEME_VARIABLES.forEach(function (name) {
+    const value = style.theme && style.theme[name];
+    if (value) root.style.setProperty(name, value);
+    else root.style.removeProperty(name);
+  });
+  return true;
+}
+
+function render(markdown, style, raw, keepAtBottom) {
+  applyStyle(style);
+  MATH.length = 0;
+
+  const view = document.getElementById("view");
+  document.body.classList.toggle("raw", !!raw);
+
+  if (raw) {
+    view.innerHTML = '<pre class="raw"><code></code></pre>';
+    view.querySelector("code").textContent = markdown;
+  } else {
+    marked.setOptions({ gfm: true, breaks: true });
+    const protectedText = preprocess(markdown);
+    let html = marked.parse(protectedText);
+    html = restoreMath(html);
+    html = unwrapDisplayParagraphs(html);
+    view.innerHTML = html;
+  }
+
+  if (keepAtBottom) {
+    window.scrollTo(0, document.body.scrollHeight);
+  } else {
+    window.scrollTo(0, 0);
+  }
+  return true;
+}
+
+function isReady() { return true; }
+
+// 链接在系统浏览器中打开，不劫持面板
+document.addEventListener("click", function (event) {
+  const anchor = event.target.closest("a");
+  if (!anchor) return;
+  const href = anchor.getAttribute("href");
+  if (!href) return;
+  event.preventDefault();
+  window.webkit.messageHandlers.openLink.postMessage(href);
+});
+
+// 渲染完成通知，Swift 端据此显示窗口，避免白屏闪烁
+window.addEventListener("load", function () {
+  window.webkit.messageHandlers.ready.postMessage(true);
+});
+</script>
+</body>
+</html>

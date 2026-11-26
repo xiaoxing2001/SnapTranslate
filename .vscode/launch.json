@@ -1,0 +1,24 @@
+{
+    "configurations": [
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:develop_traslate_tool}",
+            "name": "Debug SnapTranslate",
+            "target": "SnapTranslate",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug SnapTranslate"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:develop_traslate_tool}",
+            "name": "Release SnapTranslate",
+            "target": "SnapTranslate",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release SnapTranslate"
+        }
+    ]
+}

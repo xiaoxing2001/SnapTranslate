@@ -16,8 +16,8 @@ struct AppConfig {
     var disableThinking: Bool
 
     static let defaults = AppConfig(
-        endpoint: "https://api.openai.com/v1/chat/completions",
-        model: "gpt-4o-mini",
+        endpoint: "https://api.deepseek.com/v1/chat/completions",
+        model: "deepseek-flash",
         targetLanguage: "简体中文",
         prompt: """
         You are a precise translation assistant. Translate all readable text in the image into {{targetLanguage}}.

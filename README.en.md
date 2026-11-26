@@ -74,7 +74,7 @@ The app does not provide translation itself. It is a remote control: **the trans
 | Field | Value | Notes |
 | --- | --- | --- |
 | **API 地址** (API endpoint) | `https://api.deepseek.com` | `https://api.deepseek.com/v1` works too; the app fills in the rest of the path |
-| **模型** (Model) | a model that accepts **image input** | ⚠️ It must be able to see images; text-only models fail. Model names change over time — use the model list in the console |
+| **模型** (Model) | `deepseek-flash` | Must accept image input; this is what the author uses. If your account does not offer it, pick any vision-capable model from the console |
 | **目标语言** (Target language) | `简体中文` | Whatever language you want the output in |
 | **API Key** | `sk-...` | The key you copied above |
 
@@ -82,7 +82,7 @@ Click **Save**. Tick *"Set as default"* to keep these settings across launches.
 
 > The **Prompt** field holds the instruction sent to the model and is fully editable. `{{targetLanguage}}` inside it is replaced with your target language at request time.
 
-**Other providers work too.** OpenAI, Alibaba Cloud Model Studio, or any OpenAI-compatible relay — as long as the endpoint is OpenAI-compatible and the model accepts images. The author has tested `deepseek-flash` on Alibaba Cloud MaaS and OpenAI's `gpt-4o` family.
+**Other providers work too.** OpenAI, Alibaba Cloud Model Studio, or any OpenAI-compatible relay — as long as the endpoint is OpenAI-compatible and the model accepts images. The author uses DeepSeek's `deepseek-flash` day to day.
 
 ### Step 5 — Use it
 
